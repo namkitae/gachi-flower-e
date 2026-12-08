@@ -125,9 +125,21 @@
     var box = findBox();
     if (box) box.insertBefore(band, box.firstChild);
     else if (C.fixed) { band.classList.add('a2hs-fixed'); d.body.appendChild(band); }
-    else d.body.insertBefore(band, d.body.firstChild);
+    else { d.body.insertBefore(band, d.body.firstChild); setupFixed(); }
   }
-  function hideBand(){ if (band && band.parentNode) band.parentNode.removeChild(band); }
+  /* 화면에 고정된 상단 메뉴가 있으면 띠 아래로 내렸다가, 스크롤로 띠가 올라가면 다시 맨 위에 붙임 */
+  var fixedHeads = [];
+  function syncFixed(){ var t = band && band.parentNode ? Math.max(0, Math.round(band.getBoundingClientRect().bottom)) : 0;
+    for (var i = 0; i < fixedHeads.length; i++) fixedHeads[i].style.top = t + 'px'; }
+  function setupFixed(){
+    var kids = d.body.children;
+    for (var i = 0; i < kids.length; i++) { var e = kids[i]; if (e === band) continue;
+      var s = w.getComputedStyle(e), r = e.getBoundingClientRect();
+      if (s.position === 'fixed' && parseFloat(s.top) === 0 && r.top < 5 && r.width >= w.innerWidth * 0.6 && r.height > 0 && r.height < 200) fixedHeads.push(e); }
+    if (!fixedHeads.length) return;
+    syncFixed(); w.addEventListener('scroll', syncFixed, { passive: true }); w.addEventListener('resize', syncFixed);
+  }
+  function hideBand(){ if (band && band.parentNode) band.parentNode.removeChild(band); syncFixed(); }
 
   /* 안내 창 */
   var dim = null;
